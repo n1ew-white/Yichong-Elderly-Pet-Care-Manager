@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>颐宠 - 老年宠物颐养管家</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; max-width: 750px; margin: 0 auto; padding-bottom: 70px; }
+        .page-view { display: none; }
+        .page-view.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 22px; margin-bottom: 5px; }
+        .header p { font-size: 12px; opacity: 0.9; }
+
+        .nav-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 750px; background: white; display: flex; justify-content: space-around; padding: 8px 0; border-top: 1px solid #f0f0f0; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); }
+        .nav-item { text-align: center; cursor: pointer; padding: 5px 15px; }
+        .nav-icon { font-size: 22px; margin-bottom: 2px; }
+        .nav-label { font-size: 10px; color: #999; }
+        .nav-item.active .nav-label { color: #667eea; }
+
+        .section { background: white; margin: 15px; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .section-title { font-size: 16px; font-weight: 600; }
+        .section-more { font-size: 12px; color: #999; cursor: pointer; }
+
+        .pet-card { display: flex; align-items: center; padding: 12px; background: white; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .pet-avatar { width: 60px; height: 60px; border-radius: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 30px; margin-right: 15px; }
+        .pet-info { flex: 1; }
+        .pet-name { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+        .pet-meta { font-size: 12px; color: #999; }
+        .pet-tags { display: flex; gap: 6px; margin-top: 5px; }
+        .pet-tag { padding: 2px 8px; background: #f0f0f0; color: #666; border-radius: 4px; font-size: 10px; }
+        .pet-tag.elderly { background: #fff7e6; color: #fa8c16; }
+
+        .health-score-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 20px; margin: 15px; }
+        .health-score { text-align: center; margin-bottom: 20px; }
+        .health-score-value { font-size: 48px; font-weight: bold; }
+        .health-score-label { font-size: 14px; opacity: 0.9; }
+        .health-indicators { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center; }
+        .indicator { background: rgba(255,255,255,0.2); padding: 10px; border-radius: 8px; }
+        .indicator-value { font-size: 18px; font-weight: bold; }
+        .indicator-label { font-size: 11px; opacity: 0.9; }
+
+        .reminder-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+        .reminder-item:last-child { border-bottom: none; }
+        .reminder-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-right: 12px; font-size: 20px; }
+        .reminder-content { flex: 1; }
+        .reminder-title { font-size: 14px; margin-bottom: 4px; }
+        .reminder-time { font-size: 12px; color: #999; }
+        .reminder-status { padding: 4px 10px; border-radius: 12px; font-size: 11px; }
+        .status-pending { background: #fff7e6; color: #fa8c16; }
+        .status-done { background: #f6ffed; color: #52c41a; }
+
+        .quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 20px; background: white; margin: -20px 15px 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .quick-action-item { text-align: center; cursor: pointer; }
+        .quick-action-icon { width: 48px; height: 48px; border-radius: 12px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .quick-action-item span { font-size: 12px; color: #666; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; }
+        .modal-overlay.show { display: block; }
+        .modal { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 750px; background: white; border-radius: 16px 16px 0 0; max-height: 80vh; overflow-y: auto; display: none; animation: slideUp 0.3s ease; }
+        .modal.show { display: block; }
+        @keyframes slideUp { from { transform: translateX(-50%) translateY(100%); } to { transform: translateX(-50%) translateY(0); } }
+        .modal-header { padding: 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+        .modal-title { font-size: 18px; font-weight: 600; }
+        .modal-close { font-size: 24px; color: #999; cursor: pointer; }
+        .modal-body { padding: 20px; }
+
+        .form-item { margin-bottom: 20px; }
+        .form-label { font-size: 14px; margin-bottom: 8px; display: block; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .form-select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .btn-primary { width: 100%; padding: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+        .btn-secondary { width: 100%; padding: 12px; background: #f5f5f5; color: #666; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+
+        .community-post { background: #fafafa; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+        .post-header { display: flex; align-items: center; margin-bottom: 10px; }
+        .post-avatar { width: 36px; height: 36px; border-radius: 50%; background: #e6f7ff; display: flex; align-items: center; justify-content: center; margin-right: 10px; font-size: 18px; }
+        .post-user { flex: 1; }
+        .post-username { font-size: 14px; font-weight: 500; }
+        .post-time { font-size: 11px; color: #999; }
+        .post-content { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 10px; }
+        .post-tags { display: flex; flex-wrap: gap: 8px; margin-bottom: 10px; }
+        .post-tag { padding: 2px 8px; background: #e6f7ff; color: #1890ff; border-radius: 4px; font-size: 11px; display: inline-block; margin-right: 6px; }
+        .post-actions { display: flex; gap: 20px; color: #999; font-size: 12px; }
+        .post-action-item { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+        .disease-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 12px; }
+        .disease-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .disease-name { font-size: 16px; font-weight: 600; }
+        .disease-status { padding: 4px 10px; border-radius: 12px; font-size: 11px; }
+        .disease-status.active { background: #fff2f0; color: #f5222d; }
+        .disease-status.controlled { background: #f6ffed; color: #52c41a; }
+        .disease-status.resolved { background: #e6f7ff; color: #1890ff; }
+        .disease-info { font-size: 13px; color: #666; line-height: 1.6; }
+        .disease-meta { display: flex; gap: 15px; margin-top: 10px; font-size: 12px; color: #999; }
+        .disease-actions { display: flex; gap: 10px; margin-top: 15px; }
+        .disease-actions button { padding: 8px 16px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .btn-edit { background: #e6f7ff; color: #1890ff; }
+        .btn-delete { background: #fff2f0; color: #f5222d; }
+
+        .service-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .service-card { background: white; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; }
+        .service-icon { font-size: 32px; margin-bottom: 10px; }
+        .service-name { font-size: 14px; margin-bottom: 5px; }
+        .service-desc { font-size: 11px; color: #999; }
+        .service-price { font-size: 16px; color: #f5222d; font-weight: 600; }
+
+        .tab-bar { display: flex; background: white; padding: 10px 15px; gap: 10px; overflow-x: auto; }
+        .tab-item { padding: 8px 16px; background: #f5f5f5; border-radius: 20px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+        .tab-item.active { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+        .empty-icon { font-size: 60px; margin-bottom: 15px; }
+
+        .report-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 12px; }
+        .report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .report-title { font-size: 16px; font-weight: 600; }
+        .report-date { font-size: 12px; color: #999; }
+        .report-score { font-size: 24px; font-weight: bold; color: #667eea; margin-bottom: 10px; }
+        .report-summary { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 15px; }
+        .report-recommendations { font-size: 13px; color: #666; }
+        .report-recommendations li { margin-bottom: 8px; }
+
+        .ai-analysis-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+        .ai-analysis-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; }
+        .ai-analysis-result { font-size: 14px; line-height: 1.6; }
+        .ai-confidence { font-size: 12px; opacity: 0.9; margin-top: 10px; }
+        .ai-recommendations { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 8px; margin-top: 15px; }
+
+        .food-card { display: flex; gap: 15px; padding: 15px; background: white; border-radius: 12px; margin-bottom: 12px; }
+        .food-image { width: 80px; height: 80px; border-radius: 8px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+        .food-info { flex: 1; }
+        .food-name { font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+        .food-brand { font-size: 12px; color: #999; margin-bottom: 8px; }
+        .food-metrics { display: flex; flex-wrap: wrap; gap: 15px; font-size: 11px; color: #666; }
+        .food-price { font-size: 16px; color: #f5222d; font-weight: 600; }
+        .food-add-cart { padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+
+        .hospice-service-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 12px; }
+        .hospice-service-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .hospice-service-name { font-size: 16px; font-weight: 600; }
+        .hospice-service-price { font-size: 18px; color: #f5222d; font-weight: 600; }
+        .hospice-service-desc { font-size: 13px; color: #666; line-height: 1.6; margin-bottom: 12px; }
+        .hospice-service-features { display: flex; flex-wrap: wrap; gap: 8px; }
+        .hospice-feature { padding: 4px 10px; background: #f0f0f0; border-radius: 4px; font-size: 11px; color: #666; }
+
+        .profile-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px 20px; text-align: center; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.2); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+        .profile-name { font-size: 20px; font-weight: 600; margin-bottom: 5px; }
+        .profile-member { display: inline-block; padding: 4px 12px; background: rgba(255,255,255,0.2); border-radius: 12px; font-size: 12px; }
+        .profile-menu { background: white; margin: 15px; border-radius: 12px; overflow: hidden; }
+        .menu-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-icon { font-size: 20px; margin-right: 12px; }
+        .menu-text { flex: 1; font-size: 14px; }
+        .menu-arrow { color: #ccc; font-size: 14px; }
+
+        .member-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .member-plan-card { background: white; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; border: 2px solid #f0f0f0; }
+        .member-plan-card.active { border-color: #667eea; }
+        .member-plan-name { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .member-plan-price { font-size: 20px; color: #f5222d; font-weight: 600; }
+        .member-plan-period { font-size: 12px; color: #999; }
+        .member-plan-features { text-align: left; margin-top: 10px; }
+        .member-plan-features li { font-size: 11px; color: #666; margin-bottom: 5px; }
+
+        .doctor-card { display: flex; gap: 15px; padding: 15px; background: white; border-radius: 12px; margin-bottom: 12px; }
+        .doctor-avatar { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .doctor-info { flex: 1; }
+        .doctor-name { font-size: 16px; font-weight: 600; margin-bottom: 5px; }
+        .doctor-title { font-size: 12px; color: #666; margin-bottom: 5px; }
+        .doctor-rating { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #fa8c16; }
+        .doctor-consultations { font-size: 11px; color: #999; }
+        .doctor-fee { font-size: 16px; color: #f5222d; font-weight: 600; }
+        .btn-consult { padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+
+        .comment-item { padding: 12px; background: #fafafa; border-radius: 8px; margin-bottom: 10px; }
+        .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .comment-user { display: flex; align-items: center; gap: 8px; }
+        .comment-avatar { width: 30px; height: 30px; border-radius: 50%; background: #e6f7ff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .comment-username { font-size: 13px; font-weight: 500; }
+        .comment-time { font-size: 11px; color: #999; }
+        .comment-content { font-size: 13px; color: #666; line-height: 1.5; }
+
+        .loading { text-align: center; padding: 20px; color: #999; }
+        .loading::before { content: '⏳'; font-size: 24px; }
+
+        .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); color: white; padding: 15px 25px; border-radius: 8px; font-size: 14px; display: none; z-index: 2000; }
+        .toast.show { display: block; animation: fadeIn 0.2s ease; }
+
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+        .checkbox-item { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background: #f5f5f5; border-radius: 4px; font-size: 12px; }
+        .checkbox-item.checked { background: #e6f7ff; color: #1890ff; }
+        .checkbox-item input { display: none; }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+    
+    <div class="page-container" id="app">
+        <!-- 首页 -->
+        <div class="page-view active" id="page-home">
+            <div class="header">
+                <h1>🐾 颐宠·颐养管家</h1>
+                <p>守护老年宠物的健康与幸福</p>
+            </div>
+            <div class="quick-actions">
+                <div class="quick-action-item" onclick="showPage('chronic')"><div class="quick-action-icon" style="background: #fff2f0;">🩺</div><span>慢病管理</span></div>
+                <div class="quick-action-item" onclick="showPage('ai')"><div class="quick-action-icon" style="background: #e6f7ff;">🤖</div><span>AI诊断</span></div>
+                <div class="quick-action-item" onclick="showPage('nutrition')"><div class="quick-action-icon" style="background: #f6ffed;">🍽️</div><span>营养推荐</span></div>
+                <div class="quick-action-item" onclick="showPage('hospice')"><div class="quick-action-icon" style="background: #fff7e6;">💝</div><span>临终关怀</span></div>
+            </div>
+            <div style="margin: 15px;" id="home-pets">
+                <div class="loading">加载中...</div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">💊 今日提醒</span><span class="section-more" onclick="showPage('reminder')">查看全部 ></span></div>
+                <div id="home-reminders">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">📊 健康报告</span><span class="section-more" onclick="showPage('report')">查看报告 ></span></div>
+                <div id="home-reports">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">👥 宠主交流</span><span class="section-more" onclick="showPage('community')">更多 ></span></div>
+                <div id="home-posts">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 慢病管理 -->
+        <div class="page-view" id="page-chronic">
+            <div class="header"><h1>🩺 慢病管理</h1><p>持续追踪，科学管理</p></div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">我的宠物慢病记录</span><span class="section-more" onclick="showModal('add-disease')">+ 添加记录</span></div>
+                <div id="chronic-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">健康指标追踪</span></div>
+                <div id="health-indicators">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">慢病知识</span></div>
+                <div style="background: #fff7e6; border-radius: 8px; padding: 15px; margin-bottom: 12px;">
+                    <div style="font-weight: 600; margin-bottom: 8px;">🐕 老年犬心脏病护理</div>
+                    <div style="font-size: 13px; color: #666; line-height: 1.6;">老年犬心脏病发病率较高，建议定期监测心率和血压。日常避免剧烈运动，保持心情稳定，遵医嘱按时服药。</div>
+                </div>
+                <div style="background: #e6f7ff; border-radius: 8px; padding: 15px;">
+                    <div style="font-weight: 600; margin-bottom: 8px;">🐱 老年猫肾病护理</div>
+                    <div style="font-size: 13px; color: #666; line-height: 1.6;">慢性肾病是老年猫常见疾病，建议选择低磷处方粮，保证充足饮水。定期检查肾功能指标，及时调整治疗方案。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI诊断 -->
+        <div class="page-view" id="page-ai">
+            <div class="header"><h1>🤖 AI健康诊断</h1><p>智能分析，精准建议</p></div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">选择分析类型</span></div>
+                <div class="service-grid">
+                    <div class="service-card" onclick="showModal('ai-symptom')"><div class="service-icon">🏥</div><div class="service-name">症状分析</div><div class="service-desc">输入症状，AI判断可能病因</div></div>
+                    <div class="service-card" onclick="showModal('ai-risk')"><div class="service-icon">⚠️</div><div class="service-name">风险评估</div><div class="service-desc">评估宠物健康风险</div></div>
+                    <div class="service-card" onclick="showModal('ai-nutrition')"><div class="service-icon">🍽️</div><div class="service-name">营养分析</div><div class="service-desc">个性化营养建议</div></div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">最近分析记录</span></div>
+                <div id="ai-history">
+                    <div class="empty-state"><div class="empty-icon">📝</div><div>暂无分析记录</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 健康报告 -->
+        <div class="page-view" id="page-report">
+            <div class="header"><h1>📊 健康报告</h1><p>定期评估，科学养护</p></div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">生成报告</span></div>
+                <div id="report-generate">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">历史报告</span></div>
+                <div id="report-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">健康趋势</span></div>
+                <div style="height: 150px; background: #f5f5f5; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #999;">
+                    📈 健康评分趋势图（近6个月）
+                </div>
+            </div>
+        </div>
+
+        <!-- 营养推荐 -->
+        <div class="page-view" id="page-nutrition">
+            <div class="header"><h1>🍽️ 营养推荐</h1><p>科学饮食，健康相伴</p></div>
+            <div class="tab-bar">
+                <div class="tab-item active" onclick="showNutritionTab('recommend')">智能推荐</div>
+                <div class="tab-item" onclick="showNutritionTab('foods')">商品库</div>
+                <div class="tab-item" onclick="showNutritionTab('plans')">营养计划</div>
+            </div>
+            <div id="nutrition-recommend" class="section" style="display: block;">
+                <div class="section-header"><span class="section-title">智能推荐</span></div>
+                <div id="nutrition-recommend-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div id="nutrition-foods" class="section" style="display: none;">
+                <div class="section-header"><span class="section-title">老年宠物商品库</span></div>
+                <div id="nutrition-foods-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div id="nutrition-plans" class="section" style="display: none;">
+                <div class="section-header"><span class="section-title">营养计划</span><span class="section-more" onclick="showModal('add-nutrition-plan')">+ 定制计划</span></div>
+                <div id="nutrition-plans-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 临终关怀 -->
+        <div class="page-view" id="page-hospice">
+            <div class="header"><h1>💝 临终关怀</h1><p>温暖陪伴，尊严告别</p></div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">关怀服务</span></div>
+                <div id="hospice-services">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">关怀指南</span></div>
+                <div style="background: #fff7e6; border-radius: 8px; padding: 15px;">
+                    <div style="font-weight: 600; margin-bottom: 8px;">💡 如何陪伴老年宠物度过最后时光</div>
+                    <div style="font-size: 13px; color: #666; line-height: 1.6;">
+                        1. 保持熟悉的环境和日常作息，给予安全感<br>
+                        2. 提供舒适的休息空间，保持温暖<br>
+                        3. 遵从医嘱进行疼痛管理<br>
+                        4. 多陪伴，多抚摸，给予情感支持<br>
+                        5. 尊重宠物的意愿，不强求互动
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 社区 -->
+        <div class="page-view" id="page-community">
+            <div class="header"><h1>👥 老年宠物交流圈</h1><p>携手相伴，共享温暖时光</p></div>
+            <div class="tab-bar">
+                <div class="tab-item active" onclick="loadCommunityPosts('')">推荐</div>
+                <div class="tab-item" onclick="loadCommunityPosts('老年犬')">老年犬</div>
+                <div class="tab-item" onclick="loadCommunityPosts('老年猫')">老年猫</div>
+                <div class="tab-item" onclick="loadCommunityPosts('问答')">问答</div>
+            </div>
+            <div id="community-posts">
+                <div class="loading">加载中...</div>
+            </div>
+            <div style="padding: 15px;"><button class="btn-primary" onclick="showModal('post')">+ 发布动态</button></div>
+        </div>
+
+        <!-- 问诊服务 -->
+        <div class="page-view" id="page-service">
+            <div class="header"><h1>🏥 问诊服务</h1><p>专业医生，在线解答</p></div>
+            <div class="section">
+                <div class="section-header"><span class="section-title">推荐专家</span></div>
+                <div id="doctor-list">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 我的 -->
+        <div class="page-view" id="page-profile">
+            <div class="profile-header">
+                <div class="profile-avatar" id="profile-avatar">👤</div>
+                <div class="profile-name" id="profile-name">登录/注册</div>
+                <div id="profile-member" style="display: none;" class="profile-member">VIP会员</div>
+                <div id="profile-expire" style="font-size: 12px; opacity: 0.9; margin-top: 5px;"></div>
+            </div>
+            <div class="profile-menu">
+                <div class="menu-item" onclick="showPage('chronic')"><span class="menu-icon">🩺</span><span class="menu-text">慢病管理</span><span class="menu-arrow">></span></div>
+                <div class="menu-item" onclick="showPage('ai')"><span class="menu-icon">🤖</span><span class="menu-text">AI诊断</span><span class="menu-arrow">></span></div>
+                <div class="menu-item" onclick="showPage('report')"><span class="menu-icon">📊</span><span class="menu-text">健康报告</span><span class="menu-arrow">></span></div>
+                <div class="menu-item" onclick="showPage('nutrition')"><span class="menu-icon">🍽️</span><span class="menu-text">营养推荐</span><span class="menu-arrow">></span></div>
+                <div class="menu-item" onclick="showPage('hospice')"><span class="menu-icon">💝</span><span class="menu-text">临终关怀</span><span class="menu-arrow">></span></div>
+            </div>
+            <div class="profile-menu">
+                <div class="menu-item" onclick="showModal('member')"><span class="menu-icon">💳</span><span class="menu-text">会员中心</span><span class="menu-arrow">></span></div>
+                <div class="menu-item" onclick="showModal('add-pet')"><span class="menu-icon">🐾</span><span class="menu-text">添加宠物</span><span class="menu-arrow">></span></div>
+                <div class="menu-item"><span class="menu-icon">🎁</span><span class="menu-text">优惠券</span><span class="menu-arrow">></span></div>
+                <div class="menu-item"><span class="menu-icon">📝</span><span class="menu-text">意见反馈</span><span class="menu-arrow">></span></div>
+                <div class="menu-item"><span class="menu-icon">⚙️</span><span class="menu-text">设置</span><span class="menu-arrow">></span></div>
+            </div>
+            <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
+                颐宠 v2.0.0 · 老年宠物颐养管家<br>© 2025 YiChong All Rights Reserved
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="nav-bar">
+            <div class="nav-item active" onclick="showPage('home')"><div class="nav-icon">🏠</div><div class="nav-label">首页</div></div>
+            <div class="nav-item" onclick="showPage('chronic')"><div class="nav-icon">🩺</div><div class="nav-label">慢病</div></div>
+            <div class="nav-item" onclick="showPage('ai')"><div class="nav-icon">🤖</div><div class="nav-label">AI</div></div>
+            <div class="nav-item" onclick="showPage('community')"><div class="nav-icon">💬</div><div class="nav-label">社区</div></div>
+            <div class="nav-item" onclick="showPage('profile')"><div class="nav-icon">👤</div><div class="nav-label">我的</div></div>
+        </div>
+
+        <!-- 弹窗：添加慢病记录 -->
+        <div class="modal-overlay" id="modal-add-disease"></div>
+        <div class="modal" id="modal-add-disease-content">
+            <div class="modal-header"><span class="modal-title">添加慢病记录</span><span class="modal-close" onclick="closeModal('add-disease')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="disease-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">疾病类型</label>
+                    <select class="form-select" id="disease-type">
+                        <option value="heart">❤️ 心脏病</option>
+                        <option value="kidney">🫘 慢性肾病</option>
+                        <option value="arthritis">🦵 关节炎</option>
+                        <option value="diabetes">🩸 糖尿病</option>
+                        <option value="thyroid">🦋 甲状腺疾病</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">严重程度</label>
+                    <select class="form-select" id="disease-severity">
+                        <option value="mild">轻度</option>
+                        <option value="moderate">中度</option>
+                        <option value="severe">重度</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">确诊日期</label>
+                    <input type="date" class="form-input" id="disease-date">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">治疗方案</label>
+                    <textarea class="form-input" rows="3" id="disease-treatment" placeholder="请输入治疗方案..."></textarea>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">用药情况</label>
+                    <input type="text" class="form-input" id="disease-medication" placeholder="请输入用药情况...">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">症状描述</label>
+                    <textarea class="form-input" rows="3" id="disease-symptoms" placeholder="请描述症状..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="addDisease()">保存记录</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：添加宠物 -->
+        <div class="modal-overlay" id="modal-add-pet"></div>
+        <div class="modal" id="modal-add-pet-content">
+            <div class="modal-header"><span class="modal-title">添加宠物</span><span class="modal-close" onclick="closeModal('add-pet')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">宠物名称</label>
+                    <input type="text" class="form-input" id="pet-name" placeholder="请输入宠物名称">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">宠物类型</label>
+                    <select class="form-select" id="pet-type">
+                        <option value="dog">🐕 狗狗</option>
+                        <option value="cat">🐱 猫咪</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">品种</label>
+                    <input type="text" class="form-input" id="pet-breed" placeholder="请输入品种">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">年龄</label>
+                    <input type="number" class="form-input" id="pet-age" placeholder="请输入年龄（岁）">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">体重</label>
+                    <input type="number" step="0.1" class="form-input" id="pet-weight" placeholder="请输入体重（kg）">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">性别</label>
+                    <select class="form-select" id="pet-gender">
+                        <option value="male">公</option>
+                        <option value="female">母</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">是否绝育</label>
+                    <select class="form-select" id="pet-neutered">
+                        <option value="true">是</option>
+                        <option value="false">否</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="addPet()">添加宠物</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：发布动态 -->
+        <div class="modal-overlay" id="modal-post"></div>
+        <div class="modal" id="modal-post-content">
+            <div class="modal-header"><span class="modal-title">发布动态</span><span class="modal-close" onclick="closeModal('post')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">选择宠物（可选）</label>
+                    <select class="form-select" id="post-pet-id">
+                        <option value="">不关联宠物</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">分享内容</label>
+                    <textarea class="form-input" rows="5" id="post-content" placeholder="分享您的养宠心得、经验或问题..."></textarea>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">添加图片</label>
+                    <div style="border: 2px dashed #ddd; border-radius: 8px; padding: 30px; text-align: center; color: #999; cursor: pointer;">+ 点击上传图片</div>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">选择话题标签</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item" onclick="toggleTag('老年犬护理')"><input type="checkbox"> #老年犬护理</label>
+                        <label class="checkbox-item" onclick="toggleTag('老年猫护理')"><input type="checkbox"> #老年猫护理</label>
+                        <label class="checkbox-item" onclick="toggleTag('心脏健康')"><input type="checkbox"> #心脏健康</label>
+                        <label class="checkbox-item" onclick="toggleTag('慢性肾病')"><input type="checkbox"> #慢性肾病</label>
+                        <label class="checkbox-item" onclick="toggleTag('关节炎')"><input type="checkbox"> #关节炎</label>
+                        <label class="checkbox-item" onclick="toggleTag('兽医科普')"><input type="checkbox"> #兽医科普</label>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="createPost()">发布</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：会员中心 -->
+        <div class="modal-overlay" id="modal-member"></div>
+        <div class="modal" id="modal-member-content">
+            <div class="modal-header"><span class="modal-title">会员中心</span><span class="modal-close" onclick="closeModal('member')">&times;</span></div>
+            <div class="modal-body">
+                <div class="member-plans">
+                    <div class="member-plan-card" onclick="selectMemberPlan('monthly')"><div class="member-plan-name">月度会员</div><div class="member-plan-price">¥29.9</div><div class="member-plan-period">/月</div><div class="member-plan-features"><li>AI诊断3次/月</li><li>健康报告生成</li><li>专属客服</li></div></div>
+                    <div class="member-plan-card" onclick="selectMemberPlan('quarterly')"><div class="member-plan-name">季度会员</div><div class="member-plan-price">¥79.9</div><div class="member-plan-period">/季</div><div class="member-plan-features"><li>AI诊断12次</li><li>健康报告生成</li><li>专属客服</li><li>营养咨询1次</li></div></div>
+                    <div class="member-plan-card" onclick="selectMemberPlan('yearly')"><div class="member-plan-name">年度会员</div><div class="member-plan-price">¥239.9</div><div class="member-plan-period">/年</div><div class="member-plan-features"><li>AI诊断无限次</li><li>健康报告无限生成</li><li>1对1专属客服</li><li>营养咨询4次</li><li>问诊折扣</li></div></div>
+                </div>
+                <button class="btn-primary" style="margin-top: 20px;" onclick="subscribeMember()">立即开通会员</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：AI症状分析 -->
+        <div class="modal-overlay" id="modal-ai-symptom"></div>
+        <div class="modal" id="modal-ai-symptom-content">
+            <div class="modal-header"><span class="modal-title">症状分析</span><span class="modal-close" onclick="closeModal('ai-symptom')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="ai-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">选择症状</label>
+                    <div class="checkbox-group" id="symptom-checkboxes">
+                        <label class="checkbox-item" onclick="toggleSymptom('呕吐')"><input type="checkbox"> 🤢 呕吐</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('腹泻')"><input type="checkbox"> 💩 腹泻</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('咳嗽')"><input type="checkbox"> 🤧 咳嗽</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('喘息')"><input type="checkbox"> 😮‍💨 喘息</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('多饮多尿')"><input type="checkbox"> 💧 多饮多尿</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('关节僵硬')"><input type="checkbox"> 🦵 关节僵硬</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('体重下降')"><input type="checkbox"> ⚖️ 体重下降</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('嗜睡')"><input type="checkbox"> 😴 嗜睡</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('食欲不振')"><input type="checkbox"> 🍽️ 食欲不振</label>
+                        <label class="checkbox-item" onclick="toggleSymptom('脱毛')"><input type="checkbox"> 🪶 脱毛</label>
+                    </div>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">症状描述（可选）</label>
+                    <textarea class="form-input" rows="3" id="symptom-desc" placeholder="请详细描述症状..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="runAIAnalysis('symptom_checker')">开始AI分析</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：AI风险评估 -->
+        <div class="modal-overlay" id="modal-ai-risk"></div>
+        <div class="modal" id="modal-ai-risk-content">
+            <div class="modal-header"><span class="modal-title">健康风险评估</span><span class="modal-close" onclick="closeModal('ai-risk')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="ai-risk-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="runAIAnalysis('health_risk')">开始风险评估</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：AI营养分析 -->
+        <div class="modal-overlay" id="modal-ai-nutrition"></div>
+        <div class="modal" id="modal-ai-nutrition-content">
+            <div class="modal-header"><span class="modal-title">营养分析</span><span class="modal-close" onclick="closeModal('ai-nutrition')">&times;</span></div>
+            <div class="modal-body">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="ai-nutrition-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="runAIAnalysis('nutrition_analysis')">开始营养分析</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：预约服务 -->
+        <div class="modal-overlay" id="modal-order"></div>
+        <div class="modal" id="modal-order-content">
+            <div class="modal-header"><span class="modal-title" id="order-title">预约服务</span><span class="modal-close" onclick="closeModal('order')">&times;</span></div>
+            <div class="modal-body">
+                <input type="hidden" id="order-service-id">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="order-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">预约日期</label>
+                    <input type="date" class="form-input" id="order-date">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">联系电话</label>
+                    <input type="tel" class="form-input" id="order-phone" placeholder="请输入联系电话">
+                </div>
+                <div class="form-item">
+                    <label class="form-label">服务地址</label>
+                    <textarea class="form-input" rows="3" id="order-address" placeholder="请输入服务地址..."></textarea>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">宠物状况描述</label>
+                    <textarea class="form-input" rows="3" id="order-condition" placeholder="请描述宠物当前状况..."></textarea>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">特殊需求</label>
+                    <textarea class="form-input" rows="2" id="order-requests" placeholder="如有特殊需求请说明..."></textarea>
+                </div>
+                <button class="btn-primary" onclick="createHospiceOrder()">确认预约</button>
+            </div>
+        </div>
+
+        <!-- 弹窗：查看帖子详情 -->
+        <div class="modal-overlay" id="modal-post-detail"></div>
+        <div class="modal" id="modal-post-detail-content">
+            <div class="modal-header"><span class="modal-title">帖子详情</span><span class="modal-close" onclick="closeModal('post-detail')">&times;</span></div>
+            <div class="modal-body">
+                <div id="post-detail-content" style="max-height: 50vh; overflow-y: auto;">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div style="border-top: 1px solid #f0f0f0; padding-top: 15px; margin-top: 15px;">
+                    <div class="form-item" style="margin-bottom: 10px;">
+                        <input type="text" class="form-input" id="comment-content" placeholder="发表评论...">
+                    </div>
+                    <button class="btn-primary" onclick="createComment()">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 弹窗：预约问诊 -->
+        <div class="modal-overlay" id="modal-consult"></div>
+        <div class="modal" id="modal-consult-content">
+            <div class="modal-header"><span class="modal-title">预约问诊</span><span class="modal-close" onclick="closeModal('consult')">&times;</span></div>
+            <div class="modal-body">
+                <input type="hidden" id="consult-doctor-id">
+                <input type="hidden" id="consult-doctor-fee">
+                <div class="form-item">
+                    <label class="form-label">选择宠物</label>
+                    <select class="form-select" id="consult-pet-id">
+                        <option value="">请选择宠物</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">问诊类型</label>
+                    <select class="form-select" id="consult-type">
+                        <option value="text">图文问诊</option>
+                        <option value="phone">电话问诊</option>
+                    </select>
+                </div>
+                <div class="form-item">
+                    <label class="form-label">问题描述</label>
+                    <textarea class="form-input" rows="4" id="consult-desc" placeholder="请详细描述您的问题..."></textarea>
+                </div>
+                <div style="background: #f5f5f5; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: #666;">问诊费用</span>
+                        <span style="color: #f5222d; font-size: 18px; font-weight: 600;" id="consult-fee-display">¥29.9</span>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="createConsultation()">确认预约</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let currentUser = null;
+        let currentToken = null;
+        let selectedTags = [];
+        let selectedSymptoms = [];
+        let selectedMemberPlan = 'monthly';
+
+        async function initApp() {
+            await login();
+            loadProfile();
+            loadPets();
+            loadReminders();
+            loadHealthReports();
+            loadCommunityPosts();
+            loadDoctors();
+            loadChronicDiseases();
+            loadNutritionRecommend();
+            loadHospiceServices();
+        }
+
+        async function login() {
+            try {
+                const response = await fetch(`${API_BASE}/user/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ openid: 'test_user_001' })
+                });
+                const data = await response.json();
+                currentToken = data.access_token;
+                currentUser = data.user;
+            } catch (error) {
+                console.error('登录失败:', error);
+            }
+        }
+
+        async function fetchWithAuth(url, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${currentToken}`,
+                ...options.headers
+            };
+            return fetch(url, { ...options, headers });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageName).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        function showModal(modalName) {
+            document.getElementById('modal-' + modalName).classList.add('show');
+            document.getElementById('modal-' + modalName + '-content').classList.add('show');
+            if (modalName === 'add-disease' || modalName === 'post' || modalName === 'ai-symptom' || modalName === 'ai-risk' || modalName === 'ai-nutrition' || modalName === 'order' || modalName === 'consult') {
+                loadPetOptions();
+            }
+        }
+
+        function closeModal(modalName) {
+            document.getElementById('modal-' + modalName).classList.remove('show');
+            document.getElementById('modal-' + modalName + '-content').classList.remove('show');
+            selectedTags = [];
+            selectedSymptoms = [];
+            document.querySelectorAll('.checkbox-item').forEach(c => c.classList.remove('checked'));
+        }
+
+        async function loadProfile() {
+            if (!currentUser) return;
+            document.getElementById('profile-name').textContent = currentUser.nickname || '宠物家长';
+            document.getElementById('profile-avatar').textContent = currentUser.avatar || '👤';
+            if (currentUser.member_level === 'vip') {
+                document.getElementById('profile-member').style.display = 'inline-block';
+                document.getElementById('profile-expire').textContent = '会员有效期至 ' + formatDate(currentUser.member_expire_at);
+            } else {
+                document.getElementById('profile-member').style.display = 'none';
+                document.getElementById('profile-expire').textContent = '';
+            }
+        }
+
+        async function loadPets() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/pets`);
+                const pets = await response.json();
+                renderPets(pets);
+            } catch (error) {
+                console.error('加载宠物失败:', error);
+            }
+        }
+
+        function renderPets(pets) {
+            const container = document.getElementById('home-pets');
+            if (pets.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">🐾</div><div>暂无宠物，快去添加吧</div></div>';
+                return;
+            }
+            container.innerHTML = pets.map(pet => `
+                <div class="pet-card" onclick="showPetDetail(${pet.id})">
+                    <div class="pet-avatar">${pet.avatar || '🐾'}</div>
+                    <div class="pet-info">
+                        <div class="pet-name">${pet.name}</div>
+                        <div class="pet-meta">${pet.breed} · ${pet.age}岁 · ${pet.gender === 'male' ? '公' : '母'}</div>
+                        <div class="pet-tags">
+                            ${pet.is_elderly ? '<span class="pet-tag elderly">老年宠物</span>' : ''}
+                            ${pet.neutered ? '<span class="pet-tag">已绝育</span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadPetOptions() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/pets`);
+                const pets = await response.json();
+                const selectors = ['disease-pet-id', 'post-pet-id', 'ai-pet-id', 'ai-risk-pet-id', 'ai-nutrition-pet-id', 'order-pet-id', 'consult-pet-id'];
+                selectors.forEach(id => {
+                    const selector = document.getElementById(id);
+                    if (selector) {
+                        selector.innerHTML = `<option value="">请选择宠物</option>` + pets.map(p => 
+                            `<option value="${p.id}">${p.avatar} ${p.name}</option>`
+                        ).join('');
+                    }
+                });
+            } catch (error) {
+                console.error('加载宠物选项失败:', error);
+            }
+        }
+
+        async function addPet() {
+            const data = {
+                name: document.getElementById('pet-name').value,
+                type: document.getElementById('pet-type').value,
+                breed: document.getElementById('pet-breed').value,
+                age: parseInt(document.getElementById('pet-age').value),
+                weight: parseFloat(document.getElementById('pet-weight').value),
+                gender: document.getElementById('pet-gender').value,
+                neutered: document.getElementById('pet-neutered').value === 'true'
+            };
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/pets`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    showToast('添加宠物成功');
+                    closeModal('add-pet');
+                    loadPets();
+                }
+            } catch (error) {
+                showToast('添加失败');
+            }
+        }
+
+        async function loadReminders() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/reminders`);
+                const reminders = await response.json();
+                renderReminders(reminders);
+            } catch (error) {
+                console.error('加载提醒失败:', error);
+            }
+        }
+
+        function renderReminders(reminders) {
+            const container = document.getElementById('home-reminders');
+            if (reminders.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>暂无提醒</div></div>';
+                return;
+            }
+            const todayReminders = reminders.slice(0, 3);
+            container.innerHTML = todayReminders.map(r => `
+                <div class="reminder-item" onclick="completeReminder(${r.id})">
+                    <div class="reminder-icon" style="background: ${getReminderBg(r.type)};">${getReminderIcon(r.type)}</div>
+                    <div class="reminder-content">
+                        <div class="reminder-title">${r.title}</div>
+                        <div class="reminder-time">${formatTime(r.remind_time)} · ${r.repeat_type === 'daily' ? '每日' : '每周'}</div>
+                    </div>
+                    <span class="reminder-status ${r.is_completed ? 'status-done' : 'status-pending'}">${r.is_completed ? '已完成' : '待完成'}</span>
+                </div>
+            `).join('');
+        }
+
+        function getReminderIcon(type) {
+            const icons = { medicine: '💊', nutrition: '🍽️', checkup: '🏥', exercise: '🏃', other: '📝' };
+            return icons[type] || '📝';
+        }
+
+        function getReminderBg(type) {
+            const colors = { medicine: '#fff7e6', nutrition: '#f6ffed', checkup: '#e6f7ff', exercise: '#f9f0ff', other: '#f5f5f5' };
+            return colors[type] || '#f5f5f5';
+        }
+
+        async function completeReminder(id) {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/reminders/${id}/complete`, { method: 'PUT' });
+                if (response.ok) {
+                    showToast('已完成');
+                    loadReminders();
+                }
+            } catch (error) {
+                console.error('完成提醒失败:', error);
+            }
+        }
+
+        async function loadHealthReports() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/health-reports`);
+                const reports = await response.json();
+                renderReports(reports);
+            } catch (error) {
+                console.error('加载报告失败:', error);
+            }
+        }
+
+        function renderReports(reports) {
+            const homeContainer = document.getElementById('home-reports');
+            const listContainer = document.getElementById('report-list');
+            
+            if (reports.length === 0) {
+                homeContainer.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div>暂无健康报告</div></div>';
+                return;
+            }
+            
+            const latestReport = reports[0];
+            homeContainer.innerHTML = `
+                <div class="report-card" onclick="showReportDetail(${latestReport.id})">
+                    <div class="report-header"><span class="report-title">${latestReport.pet_name} - 月度报告</span><span class="report-date">${formatDate(latestReport.generated_at)}</span></div>
+                    <div class="report-score">${latestReport.health_score}分</div>
+                    <div class="report-summary">${latestReport.summary}</div>
+                    <div class="report-recommendations"><strong>建议：</strong><ul>${latestReport.recommendations.split('\n').map(r => `<li>${r}</li>`).join('')}</ul></div>
+                </div>
+            `;
+            
+            listContainer.innerHTML = reports.map(r => `
+                <div class="report-card" onclick="showReportDetail(${r.id})">
+                    <div class="report-header"><span class="report-title">${r.pet_name} - 月度报告</span><span class="report-date">${formatDate(r.generated_at)}</span></div>
+                    <div class="report-score">${r.health_score}分</div>
+                    <div class="report-summary">${r.summary}</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadChronicDiseases() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/chronic-diseases`);
+                const diseases = await response.json();
+                renderChronicDiseases(diseases);
+            } catch (error) {
+                console.error('加载慢病记录失败:', error);
+            }
+        }
+
+        function renderChronicDiseases(diseases) {
+            const container = document.getElementById('chronic-list');
+            if (diseases.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">🩺</div><div>暂无慢病记录</div></div>';
+                return;
+            }
+            container.innerHTML = diseases.map(d => `
+                <div class="disease-card">
+                    <div class="disease-header">
+                        <span class="disease-name">${getDiseaseIcon(d.disease_type)} ${getDiseaseName(d.disease_type)}</span>
+                        <span class="disease-status ${d.status}">${getStatusText(d.status)}</span>
+                    </div>
+                    <div class="disease-info">
+                        <strong>治疗方案：</strong>${d.treatment_plan || '暂无'}<br>
+                        <strong>用药：</strong>${d.medication || '暂无'}<br>
+                        <strong>症状：</strong>${d.symptoms || '暂无'}
+                    </div>
+                    <div class="disease-meta">
+                        <div>确诊日期：${formatDate(d.diagnosis_date)}</div>
+                        <div>下次复查：${formatDate(d.next_check_date)}</div>
+                    </div>
+                    <div class="disease-actions">
+                        <button class="btn-edit" onclick="editDisease(${d.id})">编辑</button>
+                        <button class="btn-delete" onclick="deleteDisease(${d.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getDiseaseIcon(type) {
+            const icons = { heart: '❤️', kidney: '🫘', arthritis: '🦵', diabetes: '🩸', thyroid: '🦋' };
+            return icons[type] || '🩺';
+        }
+
+        function getDiseaseName(type) {
+            const names = { heart: '心脏病', kidney: '慢性肾病', arthritis: '关节炎', diabetes: '糖尿病', thyroid: '甲状腺疾病' };
+            return names[type] || type;
+        }
+
+        function getStatusText(status) {
+            const texts = { active: '治疗中', controlled: '已控制', resolved: '已康复' };
+            return texts[status] || status;
+        }
+
+        async function addDisease() {
+            const data = {
+                pet_id: parseInt(document.getElementById('disease-pet-id').value),
+                disease_type: document.getElementById('disease-type').value,
+                severity: document.getElementById('disease-severity').value,
+                diagnosis_date: document.getElementById('disease-date').value || new Date().toISOString().split('T')[0],
+                treatment_plan: document.getElementById('disease-treatment').value,
+                medication: document.getElementById('disease-medication').value,
+                symptoms: document.getElementById('disease-symptoms').value
+            };
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/chronic-diseases`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    showToast('添加成功');
+                    closeModal('add-disease');
+                    loadChronicDiseases();
+                }
+            } catch (error) {
+                showToast('添加失败');
+            }
+        }
+
+        async function deleteDisease(id) {
+            if (!confirm('确定要删除这条记录吗？')) return;
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/chronic-diseases/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('删除成功');
+                    loadChronicDiseases();
+                }
+            } catch (error) {
+                showToast('删除失败');
+            }
+        }
+
+        async function loadCommunityPosts(tag = '') {
+            try {
+                const response = await fetch(`${API_BASE}/posts?tag=${encodeURIComponent(tag)}`);
+                const data = await response.json();
+                renderPosts(data.posts);
+            } catch (error) {
+                console.error('加载帖子失败:', error);
+            }
+        }
+
+        function renderPosts(posts) {
+            const homeContainer = document.getElementById('home-posts');
+            const communityContainer = document.getElementById('community-posts');
+            
+            if (posts.length === 0) {
+                communityContainer.innerHTML = '<div class="empty-state"><div class="empty-icon">💬</div><div>暂无帖子</div></div>';
+                return;
+            }
+            
+            const homePosts = posts.slice(0, 2);
+            homeContainer.innerHTML = homePosts.map(p => `
+                <div class="community-post" onclick="showPostDetail(${p.id})">
+                    <div class="post-header">
+                        <div class="post-avatar">🐕</div>
+                        <div class="post-user">
+                            <div class="post-username">${p.user_nickname || '用户'}</div>
+                            <div class="post-time">${formatDateTime(p.created_at)}</div>
+                        </div>
+                    </div>
+                    <div class="post-tags">${JSON.parse(p.tags || '[]').map(t => `<span class="post-tag">#${t}</span>`).join('')}</div>
+                    <div class="post-content">${p.content}</div>
+                    <div class="post-actions">
+                        <div class="post-action-item" onclick="event.stopPropagation(); likePost(${p.id})">👍 ${p.likes_count}</div>
+                        <div class="post-action-item" onclick="event.stopPropagation(); showPostDetail(${p.id})">💬 ${p.comments_count}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            communityContainer.innerHTML = posts.map(p => `
+                <div class="community-post" onclick="showPostDetail(${p.id})">
+                    <div class="post-header">
+                        <div class="post-avatar">🐕</div>
+                        <div class="post-user">
+                            <div class="post-username">${p.user_nickname || '用户'}</div>
+                            <div class="post-time">${formatDateTime(p.created_at)}</div>
+                        </div>
+                    </div>
+                    <div class="post-tags">${JSON.parse(p.tags || '[]').map(t => `<span class="post-tag">#${t}</span>`).join('')}</div>
+                    <div class="post-content">${p.content}</div>
+                    <div class="post-actions">
+                        <div class="post-action-item" onclick="event.stopPropagation(); likePost(${p.id})">👍 ${p.likes_count}</div>
+                        <div class="post-action-item" onclick="event.stopPropagation(); showPostDetail(${p.id})">💬 ${p.comments_count}</div>
+                        <div class="post-action-item">⭐ 收藏</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let currentPostId = null;
+        
+        async function showPostDetail(postId) {
+            currentPostId = postId;
+            try {
+                const response = await fetch(`${API_BASE}/posts/${postId}`);
+                const post = await response.json();
+                
+                const commentsResponse = await fetch(`${API_BASE}/posts/${postId}/comments`);
+                const comments = await commentsResponse.json();
+                
+                const detailContainer = document.getElementById('post-detail-content');
+                detailContainer.innerHTML = `
+                    <div class="community-post">
+                        <div class="post-header">
+                            <div class="post-avatar">🐕</div>
+                            <div class="post-user">
+                                <div class="post-username">${post.user_nickname || '用户'}</div>
+                                <div class="post-time">${formatDateTime(post.created_at)}</div>
+                            </div>
+                        </div>
+                        <div class="post-tags">${JSON.parse(post.tags || '[]').map(t => `<span class="post-tag">#${t}</span>`).join('')}</div>
+                        <div class="post-content">${post.content}</div>
+                        <div class="post-actions">
+                            <div class="post-action-item">👍 ${post.likes_count}</div>
+                            <div class="post-action-item">💬 ${post.comments_count}</div>
+                            <div class="post-action-item">⭐ 收藏</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <div style="font-weight: 600; margin-bottom: 12px;">评论 (${comments.length})</div>
+                        ${comments.length === 0 ? '<div class="empty-state"><div>暂无评论</div></div>' : ''}
+                        ${comments.map(c => `
+                            <div class="comment-item">
+                                <div class="comment-header">
+                                    <div class="comment-user">
+                                        <div class="comment-avatar">👤</div>
+                                        <div class="comment-username">${c.user_nickname || '用户'}</div>
+                                    </div>
+                                    <div class="comment-time">${formatDateTime(c.created_at)}</div>
+                                </div>
+                                <div class="comment-content">${c.content}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                showModal('post-detail');
+            } catch (error) {
+                console.error('加载帖子详情失败:', error);
+            }
+        }
+
+        async function createPost() {
+            const data = {
+                pet_id: document.getElementById('post-pet-id').value ? parseInt(document.getElementById('post-pet-id').value) : null,
+                content: document.getElementById('post-content').value,
+                tags: selectedTags
+            };
+            if (!data.content.trim()) {
+                showToast('请输入内容');
+                return;
+            }
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/posts`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    showToast('发布成功');
+                    closeModal('post');
+                    loadCommunityPosts();
+                    document.getElementById('post-content').value = '';
+                }
+            } catch (error) {
+                showToast('发布失败');
+            }
+        }
+
+        async function createComment() {
+            const content = document.getElementById('comment-content').value;
+            if (!content.trim()) {
+                showToast('请输入评论内容');
+                return;
+            }
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/posts/${currentPostId}/comments`, {
+                    method: 'POST',
+                    body: JSON.stringify({ content })
+                });
+                if (response.ok) {
+                    showToast('评论成功');
+                    document.getElementById('comment-content').value = '';
+                    showPostDetail(currentPostId);
+                }
+            } catch (error) {
+                showToast('评论失败');
+            }
+        }
+
+        async function likePost(postId) {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/posts/${postId}/like`, { method: 'POST' });
+                if (response.ok) {
+                    showToast('点赞成功');
+                    loadCommunityPosts();
+                } else {
+                    const data = await response.json();
+                    showToast(data.error || '操作失败');
+                }
+            } catch (error) {
+                showToast('操作失败');
+            }
+        }
+
+        function toggleTag(tag) {
+            const index = selectedTags.indexOf(tag);
+            if (index === -1) {
+                selectedTags.push(tag);
+                event.currentTarget.classList.add('checked');
+            } else {
+                selectedTags.splice(index, 1);
+                event.currentTarget.classList.remove('checked');
+            }
+        }
+
+        function toggleSymptom(symptom) {
+            const index = selectedSymptoms.indexOf(symptom);
+            if (index === -1) {
+                selectedSymptoms.push(symptom);
+                event.currentTarget.classList.add('checked');
+            } else {
+                selectedSymptoms.splice(index, 1);
+                event.currentTarget.classList.remove('checked');
+            }
+        }
+
+        async function runAIAnalysis(type) {
+            let petId = null;
+            if (type === 'symptom_checker') {
+                petId = document.getElementById('ai-pet-id').value;
+            } else if (type === 'health_risk') {
+                petId = document.getElementById('ai-risk-pet-id').value;
+            } else if (type === 'nutrition_analysis') {
+                petId = document.getElementById('ai-nutrition-pet-id').value;
+            }
+            
+            if (!petId) {
+                showToast('请选择宠物');
+                return;
+            }
+            
+            const data = {
+                pet_id: parseInt(petId),
+                analysis_type: type,
+                symptoms: type === 'symptom_checker' ? selectedSymptoms : []
+            };
+            
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/ai/health-analysis`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                const aiHistory = document.getElementById('ai-history');
+                const resultData = JSON.parse(result.result || '{}');
+                
+                let resultHtml = `
+                    <div class="ai-analysis-card">
+                        <div class="ai-analysis-title">${getAnalysisTitle(type)} - ${result.pet_name}</div>
+                        <div class="ai-analysis-result">
+                `;
+                
+                if (type === 'symptom_checker') {
+                    resultHtml += `
+                        <strong>可能原因：</strong>${resultData.possible_conditions?.join('、') || '未检测到明显问题'}<br>
+                        <strong>建议：</strong>${result.recommendations}
+                    `;
+                } else if (type === 'health_risk') {
+                    resultHtml += `
+                        <strong>风险因素：</strong>${resultData.risk_factors?.join('、') || '暂无明显风险'}<br>
+                        <strong>建议：</strong>${result.recommendations}
+                    `;
+                } else if (type === 'nutrition_analysis') {
+                    resultHtml += `
+                        <strong>分析结果：</strong>${resultData.analysis || '分析完成'}<br>
+                        <strong>建议：</strong>${result.recommendations}
+                    `;
+                }
+                
+                resultHtml += `
+                        </div>
+                        <div class="ai-confidence">置信度：${(result.confidence * 100).toFixed(0)}%</div>
+                    </div>
+                `;
+                
+                aiHistory.innerHTML = resultHtml;
+                
+                if (type === 'symptom_checker') closeModal('ai-symptom');
+                else if (type === 'health_risk') closeModal('ai-risk');
+                else if (type === 'ai-nutrition') closeModal('ai-nutrition');
+                
+                showToast('分析完成');
+            } catch (error) {
+                showToast('分析失败');
+            }
+        }
+
+        function getAnalysisTitle(type) {
+            const titles = { symptom_checker: '🏥 症状分析', health_risk: '⚠️ 健康风险评估', nutrition_analysis: '🍽️ 营养分析' };
+            return titles[type] || 'AI分析';
+        }
+
+        async function loadDoctors() {
+            try {
+                const response = await fetch(`${API_BASE}/doctors`);
+                const doctors = await response.json();
+                renderDoctors(doctors);
+            } catch (error) {
+                console.error('加载医生失败:', error);
+            }
+        }
+
+        function renderDoctors(doctors) {
+            const container = document.getElementById('doctor-list');
+            container.innerHTML = doctors.map(d => `
+                <div class="doctor-card">
+                    <div class="doctor-avatar">${d.gender === 'male' ? '👨‍⚕️' : '👩‍⚕️'}</div>
+                    <div class="doctor-info">
+                        <div class="doctor-name">${d.name}</div>
+                        <div class="doctor-title">${d.title}</div>
+                        <div class="doctor-rating">⭐ ${d.rating}</div>
+                        <div class="doctor-consultations">已服务 ${d.consultation_count} 次</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="doctor-fee">¥${d.fee}</div>
+                        <button class="btn-consult" onclick="showConsultModal(${d.id}, ${d.fee})">咨询</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showConsultModal(doctorId, fee) {
+            document.getElementById('consult-doctor-id').value = doctorId;
+            document.getElementById('consult-doctor-fee').value = fee;
+            document.getElementById('consult-fee-display').textContent = `¥${fee}`;
+            showModal('consult');
+        }
+
+        async function createConsultation() {
+            const data = {
+                doctor_id: parseInt(document.getElementById('consult-doctor-id').value),
+                pet_id: parseInt(document.getElementById('consult-pet-id').value),
+                type: document.getElementById('consult-type').value,
+                description: document.getElementById('consult-desc').value
+            };
+            
+            if (!data.pet_id) {
+                showToast('请选择宠物');
+                return;
+            }
+            
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/consultations`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    showToast('预约成功');
+                    closeModal('consult');
+                    loadDoctors();
+                }
+            } catch (error) {
+                showToast('预约失败');
+            }
+        }
+
+        async function loadNutritionRecommend() {
+            try {
+                const response = await fetch(`${API_BASE}/nutrition/foods?age=senior`);
+                const foods = await response.json();
+                renderNutritionRecommend(foods);
+                renderNutritionFoods(foods);
+            } catch (error) {
+                console.error('加载营养推荐失败:', error);
+            }
+        }
+
+        function renderNutritionRecommend(foods) {
+            const container = document.getElementById('nutrition-recommend-list');
+            container.innerHTML = foods.map(f => `
+                <div class="food-card">
+                    <div class="food-image">${getFoodIcon(f.food_type)}</div>
+                    <div class="food-info">
+                        <div class="food-name">${f.name}</div>
+                        <div class="food-brand">${f.brand}</div>
+                        <div class="food-metrics">
+                            ${f.protein_content ? `<span>蛋白质${f.protein_content}%</span>` : ''}
+                            ${f.fat_content ? `<span>脂肪${f.fat_content}%</span>` : ''}
+                            ${f.rating ? `<span>评分${f.rating}</span>` : ''}
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;">
+                        <div class="food-price">¥${f.price}</div>
+                        <button class="food-add-cart">加入购物车</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderNutritionFoods(foods) {
+            const container = document.getElementById('nutrition-foods-list');
+            container.innerHTML = foods.map(f => `
+                <div class="food-card">
+                    <div class="food-image">${getFoodIcon(f.food_type)}</div>
+                    <div class="food-info">
+                        <div class="food-name">${f.name}</div>
+                        <div class="food-brand">${f.brand}</div>
+                        <div class="food-metrics">
+                            ${f.protein_content ? `<span>蛋白质${f.protein_content}%</span>` : ''}
+                            ${f.fat_content ? `<span>脂肪${f.fat_content}%</span>` : ''}
+                            ${f.rating ? `<span>评分${f.rating}</span>` : ''}
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;">
+                        <div class="food-price">¥${f.price}</div>
+                        <button class="food-add-cart">加入购物车</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getFoodIcon(type) {
+            const icons = { dry: '🥩', wet: '🥣', supplement: '💊', treat: '🍪' };
+            return icons[type] || '🍽️';
+        }
+
+        function showNutritionTab(tab) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            ['recommend', 'foods', 'plans'].forEach(t => document.getElementById('nutrition-' + t).style.display = 'none');
+            document.getElementById('nutrition-' + tab).style.display = 'block';
+        }
+
+        async function loadHospiceServices() {
+            try {
+                const response = await fetch(`${API_BASE}/hospice/services`);
+                const services = await response.json();
+                renderHospiceServices(services);
+            } catch (error) {
+                console.error('加载临终关怀服务失败:', error);
+            }
+        }
+
+        function renderHospiceServices(services) {
+            const container = document.getElementById('hospice-services');
+            container.innerHTML = services.map(s => `
+                <div class="hospice-service-card">
+                    <div class="hospice-service-header">
+                        <span class="hospice-service-name">${getServiceIcon(s.name)} ${s.name}</span>
+                        <span class="hospice-service-price">¥${s.base_price}</span>
+                    </div>
+                    <div class="hospice-service-desc">${s.description}</div>
+                    <div class="hospice-service-features">
+                        ${JSON.parse(s.features || '[]').map(f => `<span class="hospice-feature">${f}</span>`).join('')}
+                    </div>
+                    <button class="btn-primary" style="margin-top: 15px;" onclick="showOrderModal(${s.id}, '${s.name}', ${s.base_price})">立即预约</button>
+                </div>
+            `).join('');
+        }
+
+        function getServiceIcon(name) {
+            if (name.includes('居家')) return '🏠';
+            if (name.includes('疼痛')) return '💉';
+            if (name.includes('告别')) return '🌸';
+            if (name.includes('钻石')) return '💎';
+            return '💝';
+        }
+
+        function showOrderModal(serviceId, serviceName, price) {
+            document.getElementById('order-service-id').value = serviceId;
+            document.getElementById('order-title').textContent = `预约 ${serviceName}`;
+            showModal('order');
+        }
+
+        async function createHospiceOrder() {
+            const data = {
+                service_id: parseInt(document.getElementById('order-service-id').value),
+                service_type: document.getElementById('order-title').textContent.replace('预约 ', ''),
+                pet_id: parseInt(document.getElementById('order-pet-id').value),
+                scheduled_date: document.getElementById('order-date').value,
+                phone: document.getElementById('order-phone').value,
+                address: document.getElementById('order-address').value,
+                pet_condition: document.getElementById('order-condition').value,
+                special_requests: document.getElementById('order-requests').value
+            };
+            
+            if (!data.pet_id) {
+                showToast('请选择宠物');
+                return;
+            }
+            if (!data.phone) {
+                showToast('请输入联系电话');
+                return;
+            }
+            
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/hospice/orders`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    showToast('预约成功');
+                    closeModal('order');
+                }
+            } catch (error) {
+                showToast('预约失败');
+            }
+        }
+
+        function selectMemberPlan(plan) {
+            selectedMemberPlan = plan;
+            document.querySelectorAll('.member-plan-card').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        async function subscribeMember() {
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/member/subscribe`, {
+                    method: 'POST',
+                    body: JSON.stringify({ plan_type: selectedMemberPlan })
+                });
+                if (response.ok) {
+                    showToast('开通成功');
+                    closeModal('member');
+                    login();
+                }
+            } catch (error) {
+                showToast('开通失败');
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDateTime(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diff = now.getTime() - date.getTime();
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            
+            if (hours < 1) return '刚刚';
+            if (hours < 24) return `${hours}小时前`;
+            if (hours < 48) return '昨天';
+            return formatDate(dateStr);
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            return timeStr.slice(0, 5);
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+        document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', function() {
+            this.classList.remove('show');
+            this.nextElementSibling.classList.remove('show');
+        }));
+    </script>
+</body>
+</html>
